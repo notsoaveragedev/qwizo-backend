@@ -1,0 +1,70 @@
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.utils.responses import error_response
+
+
+class AppError(Exception):
+    status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
+    code: str = "INTERNAL_ERROR"
+    message: str = "Something went wrong"
+
+    def __init__(self, message: str | None = None, details: dict[str, Any] | None = None) -> None:
+        self.message = message or self.message
+        self.details = details or {}
+        super().__init__(self.message)
+
+
+def field_name(location: tuple[Any, ...]) -> str:
+    parts = [str(part) for part in location if part != "body"]
+    return ".".join(parts) or "body"
+
+
+async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
+    return error_response(
+        status_code=exc.status_code,
+        code=exc.code,
+        message=exc.message,
+        details=exc.details,
+    )
+
+
+async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = exc.errors()
+    if any(err["type"] == "json_invalid" for err in errors):
+        return error_response(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="INVALID_JSON",
+            message="Invalid JSON body",
+        )
+    fields: dict[str, list[str]] = {}
+    for err in errors:
+        message = err["msg"].removeprefix("Value error, ")
+        fields.setdefault(field_name(err["loc"]), []).append(message)
+    return error_response(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="VALIDATION_ERROR",
+        message="Validation error",
+        details={"fields": fields},
+    )
+
+
+async def handle_http_exception(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    code = HTTPStatus(exc.status_code).name
+    return error_response(
+        status_code=exc.status_code,
+        code=code,
+        message=str(exc.detail),
+        headers=exc.headers,
+    )
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, handle_app_error)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(StarletteHTTPException, handle_http_exception)
