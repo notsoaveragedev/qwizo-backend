@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from pydantic import Field, SecretStr
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -14,7 +15,7 @@ class Settings(BaseSettings):
     env: Literal["development", "production"] = "development"
     api_prefix: str = "/api/v1"
     log_level: str = "INFO"
-    mongo_uri: str
+    mongo_uri: SecretStr = Field(min_length=1)
     mongo_name: str
     cors_origins: list[str] = ["http://localhost:3000"]
     port: int = 8001

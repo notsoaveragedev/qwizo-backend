@@ -11,7 +11,7 @@ from app.utils.responses import error_response
 
 logger = get_logger("http")
 
-QUIET_PATHS = {"/health"}
+QUIET_PATHS = {"/health", "/ready"}
 SAFE_REQUEST_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
 
 SECURITY_HEADERS = {

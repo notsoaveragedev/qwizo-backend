@@ -27,6 +27,7 @@ def setup_logging() -> None:
 
     logging.basicConfig(stream=sys.stdout, level=settings.log_level, format="%(message)s")
     logging.getLogger("uvicorn.access").disabled = True
+    logging.getLogger("pymongo").setLevel(logging.WARNING)
 
 
 def get_logger(name: str) -> structlog.typing.FilteringBoundLogger:
