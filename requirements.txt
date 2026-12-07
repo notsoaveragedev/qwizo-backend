@@ -5,3 +5,4 @@ email-validator==2.3.0
 pymongo==4.19.0
 structlog==26.1.0
 argon2-cffi==25.1.0
+pyjwt==2.10.1

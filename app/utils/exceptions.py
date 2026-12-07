@@ -19,6 +19,11 @@ class AppError(Exception):
         self.details = details or {}
         super().__init__(self.message)
 
+class ConflictError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    code = "CONFLICT"
+    message = "Already exists"
+
 
 def field_name(location: tuple[Any, ...]) -> str:
     parts = [str(part) for part in location if part != "body"]
@@ -68,3 +73,4 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, handle_app_error)
     app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(StarletteHTTPException, handle_http_exception)
+

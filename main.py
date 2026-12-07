@@ -2,7 +2,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.controllers.health import health
+from app.controllers import health
 from app.core.db import connect_mongo
 from app.router.router import api_router
 from app.core.config import get_settings
@@ -13,6 +13,7 @@ from app.core.middleware import RequestContextMiddleware
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from app.core.db import close_mongo, connect_mongo
+from app.core.indexes import create_indexes
 
 
 setup_logging()
@@ -22,6 +23,7 @@ show_docs = not settings.is_production
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     await connect_mongo()
+    await create_indexes()
     yield
     await close_mongo()
 
