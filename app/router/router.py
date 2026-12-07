@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+
 from app.controllers import auth
 
 api_router = APIRouter()

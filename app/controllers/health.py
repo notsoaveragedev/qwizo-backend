@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.db import ping_mongo
-from app.utils.responses import success_response, error_response
+from app.utils.responses import error_response, success_response
 
 router = APIRouter(tags=["health"])
 

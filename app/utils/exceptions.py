@@ -13,6 +13,7 @@ class AppError(Exception):
     status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
     code: str = "INTERNAL_ERROR"
     message: str = "Something went wrong"
+    headers: dict[str, str] | None = None
 
     def __init__(self, message: str | None = None, details: dict[str, Any] | None = None) -> None:
         self.message = message or self.message
@@ -23,6 +24,12 @@ class ConflictError(AppError):
     status_code = status.HTTP_409_CONFLICT
     code = "CONFLICT"
     message = "Already exists"
+    
+class UnauthorizedError(AppError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    code = "UNAUTHORIZED"
+    message = "Please log in"
+    headers = {"WWW-Authenticate": "Bearer"}
 
 
 def field_name(location: tuple[Any, ...]) -> str:
@@ -36,6 +43,7 @@ async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
         code=exc.code,
         message=exc.message,
         details=exc.details,
+        headers=exc.headers,
     )
 
 

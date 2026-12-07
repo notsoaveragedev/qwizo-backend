@@ -1,7 +1,9 @@
 import re
 from datetime import datetime
 from typing import Annotated
+
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
+
 
 def strong_password(value:str)->str:
     if not re.search(r"[A-Z]",value):
@@ -40,3 +42,13 @@ class UserResponse(BaseModel):
     display_name: str
     is_email_verified: bool
     created_at: datetime
+    
+class LoginRequest(BaseModel):
+    email: Email
+    password: str = Field(min_length=1, max_length=128)
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: UserResponse
