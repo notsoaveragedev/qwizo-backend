@@ -8,3 +8,6 @@ argon2-cffi==25.1.0
 pyjwt==2.10.1
 pyotp==2.11.2
 cryptography==50.0.2
+pillow==13.0.0
+python-multipart==0.0.33
+boto3==1.44.23

@@ -47,7 +47,7 @@ async def auth_from_token(token: str) -> Auth:
         raise UnauthorizedError("Your session expired. Please log in again")
 
     user = await get_db()[COL.users].find_one({"_id": ObjectId(payload["sub"])})
-    if user is None:
+    if user is None or user.get("deleted_at"):
         raise UnauthorizedError()
     return Auth(user=user, session_id=payload["sid"])
 

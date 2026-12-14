@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     email_from: str = "qwizo <no-reply@qwizo.app>"
     frontend_url: str = "http://localhost:3000"
+    aws_access_key_id: SecretStr = Field(min_length=1)
+    aws_secret_access_key: SecretStr = Field(min_length=1)
+    aws_region: str
+    s3_bucket: str
     totp_encryption_key: SecretStr = Field(min_length=44)
 
     @field_validator("totp_encryption_key")

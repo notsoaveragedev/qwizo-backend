@@ -10,7 +10,9 @@ from app.core.security import hash_token, new_code, new_random_token, token_matc
 MAX_CODE_ATTEMPTS = 5
 
 
-async def save_token(user_id: ObjectId, purpose: str, secret: str, ttl_minutes: int) -> None:
+async def save_token(
+    user_id: ObjectId, purpose: str, secret: str, ttl_minutes: int, data: dict[str, Any] | None
+) -> None:
     tokens = get_db()[COL.auth_tokens]
     now = datetime.now(UTC)
     await tokens.delete_many({"user_id": user_id, "purpose": purpose})
@@ -20,21 +22,24 @@ async def save_token(user_id: ObjectId, purpose: str, secret: str, ttl_minutes: 
             "purpose": purpose,
             "token_hash": hash_token(secret),
             "attempts": 0,
+            "data": data or {},
             "created_at": now,
             "expires_at": now + timedelta(minutes=ttl_minutes),
         }
     )
 
 
-async def create_code(user_id: ObjectId, purpose: str, ttl_minutes: int) -> str:
+async def create_code(
+    user_id: ObjectId, purpose: str, ttl_minutes: int, data: dict[str, Any] | None = None
+) -> str:
     code = new_code()
-    await save_token(user_id, purpose, code, ttl_minutes)
+    await save_token(user_id, purpose, code, ttl_minutes, data)
     return code
 
 
 async def create_link_token(user_id: ObjectId, purpose: str, ttl_minutes: int) -> str:
     token = new_random_token()
-    await save_token(user_id, purpose, token, ttl_minutes)
+    await save_token(user_id, purpose, token, ttl_minutes, None)
     return token
 
 

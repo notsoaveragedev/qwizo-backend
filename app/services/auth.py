@@ -63,7 +63,7 @@ def access_token_expires_in() -> int:
 
 
 async def find_user_by_email(email: str) -> dict[str, Any] | None:
-    return await get_db()[COL.users].find_one({"email": email})
+    return await get_db()[COL.users].find_one({"email": email, "deleted_at": None})
 
 
 async def register_user(data: RegisterRequest) -> UserResponse:
@@ -160,7 +160,7 @@ async def login_with_two_factor(
     payload = decode_jwt_token(data.pre_auth_token, "pre_auth")
     if payload is None or not ObjectId.is_valid(payload.get("sub")):
         raise UnauthorizedError("Your login expired. Please log in again")
-    user = await get_db()[COL.users].find_one({"_id": ObjectId(payload["sub"])})
+    user = await get_db()[COL.users].find_one({"_id": ObjectId(payload["sub"]), "deleted_at": None})
     if user is None:
         raise UnauthorizedError()
 
