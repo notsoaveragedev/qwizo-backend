@@ -5,7 +5,7 @@ from bson import ObjectId
 
 from app.core.collections import COL
 from app.core.db import get_db
-from app.core.security import hash_token, new_code, token_matches_hash
+from app.core.security import hash_token, new_code, new_random_token, token_matches_hash
 
 MAX_CODE_ATTEMPTS = 5
 
@@ -32,6 +32,12 @@ async def create_code(user_id: ObjectId, purpose: str, ttl_minutes: int) -> str:
     return code
 
 
+async def create_link_token(user_id: ObjectId, purpose: str, ttl_minutes: int) -> str:
+    token = new_random_token()
+    await save_token(user_id, purpose, token, ttl_minutes)
+    return token
+
+
 async def use_code(user_id: ObjectId, purpose: str, code: str) -> dict[str, Any] | None:
     tokens = get_db()[COL.auth_tokens]
     saved_token = await tokens.find_one_and_update(
@@ -47,6 +53,16 @@ async def use_code(user_id: ObjectId, purpose: str, code: str) -> dict[str, Any]
         return None
     await tokens.delete_one({"_id": saved_token["_id"]})
     return saved_token
+
+
+async def use_link_token(purpose: str, token: str) -> dict[str, Any] | None:
+    return await get_db()[COL.auth_tokens].find_one_and_delete(
+        {
+            "token_hash": hash_token(token),
+            "purpose": purpose,
+            "expires_at": {"$gt": datetime.now(UTC)},
+        }
+    )
 
 
 async def last_created_at(user_id: ObjectId, purpose: str) -> datetime | None:

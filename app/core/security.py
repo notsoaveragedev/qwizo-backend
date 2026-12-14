@@ -8,6 +8,7 @@ from typing import Any
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
+from cryptography.fernet import Fernet
 
 from app.core.config import get_settings
 
@@ -73,3 +74,15 @@ def hash_token(token: str) -> str:
 
 def token_matches_hash(token: str, token_hash: str) -> bool:
     return hmac.compare_digest(hash_token(token), token_hash)
+
+
+def fernet() -> Fernet:
+    return Fernet(get_settings().totp_encryption_key.get_secret_value())
+
+
+def encrypt_secret(value: str) -> str:
+    return fernet().encrypt(value.encode()).decode()
+
+
+def decrypt_secret(value: str) -> str:
+    return fernet().decrypt(value).decode()

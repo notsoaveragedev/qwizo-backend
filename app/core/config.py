@@ -2,7 +2,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from cryptography.fernet import Fernet
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +32,14 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: SecretStr | None = None
     email_from: str = "qwizo <no-reply@qwizo.app>"
+    frontend_url: str = "http://localhost:3000"
+    totp_encryption_key: SecretStr = Field(min_length=44)
+
+    @field_validator("totp_encryption_key")
+    @classmethod
+    def check_totp_key(cls, key: SecretStr) -> SecretStr:
+        Fernet(key.get_secret_value())
+        return key
 
     @property
     def is_production(self) -> bool:

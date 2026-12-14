@@ -26,6 +26,12 @@ class BadRequestError(AppError):
     message = "Invalid request"
 
 
+class TooManyRequestsError(AppError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "TOO_MANY_REQUESTS"
+    message = "Too many requests. Please slow down"
+
+
 class ConflictError(AppError):
     status_code = status.HTTP_409_CONFLICT
     code = "CONFLICT"

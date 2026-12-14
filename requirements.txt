@@ -6,3 +6,5 @@ pymongo==4.19.0
 structlog==26.1.0
 argon2-cffi==25.1.0
 pyjwt==2.10.1
+pyotp==2.11.2
+cryptography==50.0.2

@@ -5,10 +5,12 @@ from fastapi.responses import JSONResponse
 
 from app.core.deps import CurrentAuth, CurrentUser, Device
 from app.schemas.auth import (
+    ChangePasswordRequest,
     EmailRequest,
     LoginRequest,
     LoginResponse,
     RegisterRequest,
+    ResetPasswordRequest,
     SessionResponse,
     TokenResponse,
     UserResponse,
@@ -50,6 +52,8 @@ async def resend_verification(data: EmailRequest) -> JSONResponse:
 @router.post("/login", response_model=SuccessResponse[LoginResponse])
 async def login(data: LoginRequest, device: Device) -> JSONResponse:
     result, refresh_token = await auth_service.login_user(data, device)
+    if refresh_token is None:
+        return success_response(result, "Enter the code from your authenticator app")
     response = success_response(result, "User logged in successfully")
     set_refresh_cookie(response, refresh_token)
     return response
@@ -103,3 +107,21 @@ async def revoke_other_sessions(auth: CurrentAuth) -> JSONResponse:
         auth.user["_id"], "revoked_by_user", except_session_id=auth.session_id
     )
     return success_response(message="Other sessions logged out")
+
+
+@router.post("/forgot-password")
+async def forgot_password(data: EmailRequest) -> JSONResponse:
+    await auth_service.forgot_password(data.email)
+    return success_response(message="If that email has an account, we sent a reset link")
+
+
+@router.post("/reset-password")
+async def reset_password(data: ResetPasswordRequest) -> JSONResponse:
+    await auth_service.reset_password(data)
+    return success_response(message="Password changed. Please log in")
+
+
+@router.post("/change-password")
+async def change_password(data: ChangePasswordRequest, auth: CurrentAuth) -> JSONResponse:
+    await auth_service.change_password(auth, data)
+    return success_response(message="Password changed")
