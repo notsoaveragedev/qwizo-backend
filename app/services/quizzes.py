@@ -23,6 +23,13 @@ from app.utils.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.utils.pagination import Page, PageParams
 
 COPIED_FIELDS = ("category", "tags", "difficulty", "settings")
+QUIZ_LINKED_COLLECTIONS = (
+    COL.share_links,
+    COL.attempts,
+    COL.enrollments,
+    COL.saved_quizzes,
+    COL.ratings,
+)
 
 
 def to_quiz_response(quiz: dict[str, Any]) -> QuizResponse:
@@ -39,6 +46,7 @@ def to_quiz_response(quiz: dict[str, Any]) -> QuizResponse:
         settings=QuizSettings(**quiz.get("settings", {})),
         schedule=Schedule(**quiz.get("schedule", {})),
         stats=QuizStats(**quiz["stats"]),
+        arena_listed=quiz.get("arena_listed", False),
         created_at=quiz["created_at"],
         updated_at=quiz["updated_at"],
     )
@@ -101,6 +109,7 @@ async def create_quiz(
         "settings": QuizSettings().model_dump(),
         "schedule": Schedule().model_dump(),
         "stats": QuizStats().model_dump(),
+        "arena_listed": False,
         "created_at": now,
         "updated_at": now,
     }
@@ -130,6 +139,8 @@ async def update_settings(
     quiz = await get_owned_quiz(owner["_id"], quiz_id)
     ensure_editable(quiz)
     fields = {key: value for key, value in data.model_dump().items() if value is not None}
+    if "visibility" in fields and fields["visibility"] != "public":
+        fields["arena_listed"] = False
     await update_if_unchanged(quiz, fields)
     if fields.get("visibility") == "private":
         await get_db()[COL.share_links].delete_many({"quiz_id": quiz_id})
@@ -164,7 +175,7 @@ async def delete_quiz(owner: dict[str, Any], quiz_id: ObjectId) -> None:
     result = await get_db()[COL.quizzes].delete_one({"_id": quiz_id, "owner_id": owner["_id"]})
     if result.deleted_count == 0:
         raise NotFoundError("Quiz not found")
-    for collection in (COL.share_links, COL.attempts):
+    for collection in QUIZ_LINKED_COLLECTIONS:
         await get_db()[collection].delete_many({"quiz_id": quiz_id})
 
 

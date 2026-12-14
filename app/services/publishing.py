@@ -33,7 +33,10 @@ async def change_status(owner: dict[str, Any], quiz_id: ObjectId, action: str) -
     if action == "publish":
         check_can_publish(owner, quiz)
 
-    await update_if_unchanged(quiz, {"status": new_status})
+    fields: dict[str, Any] = {"status": new_status}
+    if new_status != "published":
+        fields["arena_listed"] = False
+    await update_if_unchanged(quiz, fields)
     if new_status != "published":
         await get_db()[COL.share_links].delete_many({"quiz_id": quiz_id})
     return to_quiz_response(await get_owned_quiz(owner["_id"], quiz_id))

@@ -235,6 +235,7 @@ async def take_quizzes_offline(owner_id: ObjectId) -> None:
     quizzes = get_db()[COL.quizzes]
     quiz_ids = await quizzes.distinct("_id", {"owner_id": owner_id})
     await quizzes.update_many(
-        {"owner_id": owner_id, "status": "published"}, {"$set": {"status": "archived"}}
+        {"owner_id": owner_id, "status": "published"},
+        {"$set": {"status": "archived", "arena_listed": False}},
     )
     await get_db()[COL.share_links].delete_many({"quiz_id": {"$in": quiz_ids}})

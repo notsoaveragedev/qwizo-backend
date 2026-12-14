@@ -27,3 +27,11 @@ async def create_indexes() -> None:
         partialFilterExpression={"status": "in_progress", "user_id": {"$type": "objectId"}},
         name="one_in_progress_attempt",
     )
+    arena = [("arena_listed", 1), ("status", 1), ("visibility", 1)]
+    await db[COL.quizzes].create_index([*arena, ("created_at", -1), ("_id", -1)])
+    await db[COL.quizzes].create_index([*arena, ("stats.attempts", -1), ("_id", -1)])
+    await db[COL.quizzes].create_index(
+        [("title", "text"), ("description", "text"), ("tags", "text")]
+    )
+    for collection in (COL.enrollments, COL.saved_quizzes, COL.ratings):
+        await db[collection].create_index([("user_id", 1), ("quiz_id", 1)], unique=True)

@@ -111,6 +111,7 @@ class QuizResponse(BaseModel):
     settings: QuizSettings
     schedule: Schedule
     stats: QuizStats
+    arena_listed: bool
     created_at: datetime
     updated_at: datetime
 

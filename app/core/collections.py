@@ -9,3 +9,6 @@ class COL(StrEnum):
     quizzes = "quizzes"
     share_links = "share_links"
     attempts = "attempts"
+    enrollments = "enrollments"
+    saved_quizzes = "saved_quizzes"
+    ratings = "ratings"
