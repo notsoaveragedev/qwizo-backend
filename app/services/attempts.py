@@ -10,6 +10,7 @@ from app.core.collections import COL
 from app.core.db import get_db
 from app.core.deps import Auth
 from app.core.security import hash_token, new_random_token, token_matches_hash
+from app.realtime.events import leaderboard_changed
 from app.schemas.attempts import (
     AttemptResponse,
     AttemptSummary,
@@ -272,6 +273,7 @@ async def submit(attempt: dict[str, Any]) -> dict[str, Any]:
     if submitted is None:
         return await find_attempt(attempt["_id"])
     await add_to_quiz_stats(attempt["quiz_id"], scores["percentage"], new_attempt=True)
+    await leaderboard_changed(attempt["quiz_id"])
     return submitted
 
 
@@ -413,4 +415,5 @@ async def grade_answer(
     await add_to_quiz_stats(
         quiz_id, scores["percentage"] - attempt["percentage"], new_attempt=False
     )
+    await leaderboard_changed(quiz_id)
     return to_result_response({**attempt, **fields}, reveal_key=True)

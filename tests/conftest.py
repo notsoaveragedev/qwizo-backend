@@ -15,7 +15,7 @@ from moto import mock_aws
 from app.core.config import get_settings
 from app.core.db import get_db
 from app.integrations import mailer, storage
-from main import app, lifespan
+from main import api, lifespan
 
 get_settings().smtp_password = None
 
@@ -33,7 +33,7 @@ def fake_s3() -> Generator[None]:
 
 @pytest.fixture(scope="session", autouse=True)
 async def mongo() -> AsyncGenerator[None]:
-    async with lifespan(app):
+    async with lifespan(api):
         yield
 
 
@@ -48,6 +48,6 @@ async def clean_db(mongo: None) -> None:
 
 @pytest.fixture
 async def client() -> AsyncGenerator[AsyncClient]:
-    transport = ASGITransport(app=app)
+    transport = ASGITransport(app=api)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c

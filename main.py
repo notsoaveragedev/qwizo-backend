@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+import socketio
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +12,7 @@ from app.core.db import close_mongo, connect_mongo
 from app.core.indexes import create_indexes
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
+from app.realtime.server import sio
 from app.router.router import api_router
 from app.utils.exceptions import register_exception_handlers
 
@@ -25,7 +27,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     yield
     await close_mongo()
 
-app = FastAPI(
+api = FastAPI(
     title="Qwizo",
     lifespan=lifespan,
     version="0.1.0",
@@ -39,8 +41,8 @@ app = FastAPI(
     ),
 )
 
-app.add_middleware(RequestContextMiddleware)
-app.add_middleware(
+api.add_middleware(RequestContextMiddleware)
+api.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
@@ -48,9 +50,11 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Request-ID"],
 )
-register_exception_handlers(app)
-app.include_router(health.router)
-app.include_router(api_router,prefix="/api/v1")
+register_exception_handlers(api)
+api.include_router(health.router)
+api.include_router(api_router,prefix="/api/v1")
+
+app = socketio.ASGIApp(sio, other_asgi_app=api)
 
 if __name__ == "__main__":
     uvicorn.run("main:app", reload=not settings.is_production,port=settings.port,host="0.0.0.0")
