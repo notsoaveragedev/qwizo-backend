@@ -16,3 +16,6 @@ async def create_indexes() -> None:
     await db[COL.rate_limits].create_index("expires_at", expireAfterSeconds=0)
     await db[COL.quizzes].create_index([("owner_id", 1), ("status", 1), ("updated_at", -1)])
     await db[COL.quizzes].create_index([("owner_id", 1), ("updated_at", -1)])
+    await db[COL.share_links].create_index("token", unique=True)
+    await db[COL.share_links].create_index("quiz_id")
+    await db[COL.share_links].create_index("expires_at", expireAfterSeconds=0)

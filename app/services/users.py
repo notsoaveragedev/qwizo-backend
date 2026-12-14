@@ -228,3 +228,13 @@ async def delete_account(user: dict[str, Any], data: DeleteAccountRequest) -> No
         },
     )
     await sessions.revoke_all_sessions(user_id, "account_deleted")
+    await take_quizzes_offline(user_id)
+
+
+async def take_quizzes_offline(owner_id: ObjectId) -> None:
+    quizzes = get_db()[COL.quizzes]
+    quiz_ids = await quizzes.distinct("_id", {"owner_id": owner_id})
+    await quizzes.update_many(
+        {"owner_id": owner_id, "status": "published"}, {"$set": {"status": "archived"}}
+    )
+    await get_db()[COL.share_links].delete_many({"quiz_id": {"$in": quiz_ids}})

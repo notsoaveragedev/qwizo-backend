@@ -7,3 +7,4 @@ class COL(StrEnum):
     auth_tokens = "auth_tokens"
     rate_limits = "rate_limits"
     quizzes = "quizzes"
+    share_links = "share_links"

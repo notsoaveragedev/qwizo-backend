@@ -49,6 +49,12 @@ class NotFoundError(AppError):
     message = "Not found"
 
 
+class ForbiddenError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "FORBIDDEN"
+    message = "You can't do that"
+
+
 def field_name(location: tuple[Any, ...]) -> str:
     parts = [str(part) for part in location if part != "body"]
     return ".".join(parts) or "body"

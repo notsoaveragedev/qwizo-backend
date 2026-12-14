@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 QuestionType = Literal["mcq", "multiple-select", "true-false", "short-answer", "descriptive"]
 QuizStatus = Literal["draft", "published", "archived"]
@@ -54,6 +54,43 @@ class QuizInput(BaseModel):
         return self
 
 
+class TimeLimit(BaseModel):
+    enabled: bool = False
+    total_minutes: int = Field(default=15, ge=1, le=180)
+
+
+class QuizSettings(BaseModel):
+    passing_score: int = Field(default=60, ge=0, le=100)
+    shuffle_questions: bool = False
+    shuffle_options: bool = False
+    show_answers: bool = True
+    allow_retake: bool = True
+    max_attempts: int = Field(default=3, ge=1, le=99)
+    time_limit: TimeLimit = TimeLimit()
+
+
+class Schedule(BaseModel):
+    starts_at: AwareDatetime | None = None
+    ends_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def ends_after_start(self) -> "Schedule":
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be after starts_at")
+        return self
+
+
+class QuizSettingsUpdate(BaseModel):
+    category: str | None = Field(default=None, max_length=40)
+    tags: list[Annotated[str, Field(min_length=1, max_length=30)]] | None = Field(
+        default=None, max_length=10
+    )
+    difficulty: Difficulty | None = None
+    visibility: Visibility | None = None
+    settings: QuizSettings | None = None
+    schedule: Schedule | None = None
+
+
 class QuizStats(BaseModel):
     attempts: int = 0
     avg_score: float = 0
@@ -71,6 +108,8 @@ class QuizResponse(BaseModel):
     tags: list[str]
     difficulty: Difficulty
     questions: list[Question]
+    settings: QuizSettings
+    schedule: Schedule
     stats: QuizStats
     created_at: datetime
     updated_at: datetime
@@ -94,3 +133,29 @@ class MyQuizStats(BaseModel):
     total_attempts: int = 0
     total_views: int = 0
     total_saves: int = 0
+
+
+class ShareLinkCreate(BaseModel):
+    expires_in: Literal["never", "1h", "24h", "7d", "30d"] = "7d"
+
+
+class ShareLinkResponse(BaseModel):
+    id: str
+    token: str
+    url: str
+    expires_at: datetime | None
+    created_at: datetime
+
+
+class PlayerQuizResponse(BaseModel):
+    id: str
+    title: str
+    description: str
+    category: str
+    difficulty: Difficulty
+    question_count: int
+    passing_score: int
+    time_limit_minutes: int | None
+    max_attempts: int
+    author_name: str
+    schedule: Schedule
