@@ -20,6 +20,12 @@ class AppError(Exception):
         self.details = details or {}
         super().__init__(self.message)
 
+class BadRequestError(AppError):
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = "BAD_REQUEST"
+    message = "Invalid request"
+
+
 class ConflictError(AppError):
     status_code = status.HTTP_409_CONFLICT
     code = "CONFLICT"

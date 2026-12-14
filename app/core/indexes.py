@@ -10,3 +10,5 @@ async def create_indexes() -> None:
     await db[COL.sessions].create_index("refresh_token_hash", unique=True)
     await db[COL.sessions].create_index("previous_token_hash")
     await db[COL.sessions].create_index("expires_at", expireAfterSeconds=0)
+    await db[COL.auth_tokens].create_index([("user_id", 1), ("purpose", 1)])
+    await db[COL.auth_tokens].create_index("expires_at", expireAfterSeconds=0)

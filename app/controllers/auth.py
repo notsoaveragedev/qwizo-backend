@@ -5,12 +5,14 @@ from fastapi.responses import JSONResponse
 
 from app.core.deps import CurrentAuth, CurrentUser, Device
 from app.schemas.auth import (
+    EmailRequest,
     LoginRequest,
     LoginResponse,
     RegisterRequest,
     SessionResponse,
     TokenResponse,
     UserResponse,
+    VerifyEmailRequest,
 )
 from app.services import auth as auth_service
 from app.services import sessions as session_service
@@ -30,9 +32,19 @@ RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 )
 async def register(data: RegisterRequest) -> JSONResponse:
     user = await auth_service.register_user(data)
-    return created_response(
-        user, "Account created successfully. Please verify your email to activate your account."
-    )
+    return created_response(user, "Account created. We sent a verification code to your email")
+
+
+@router.post("/verify-email")
+async def verify_email(data: VerifyEmailRequest) -> JSONResponse:
+    await auth_service.verify_email(data)
+    return success_response(message="Email verified")
+
+
+@router.post("/resend-verification")
+async def resend_verification(data: EmailRequest) -> JSONResponse:
+    await auth_service.resend_verification(data.email)
+    return success_response(message="If that account needs verifying, we sent a new code")
 
 
 @router.post("/login", response_model=SuccessResponse[LoginResponse])

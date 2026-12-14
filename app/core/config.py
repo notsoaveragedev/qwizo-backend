@@ -10,7 +10,7 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", env_ignore_empty=True)
 
     env: Literal["development", "production"] = "development"
     api_prefix: str = "/api/v1"
@@ -26,17 +26,26 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 30
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr | None = None
+    email_from: str = "qwizo <no-reply@qwizo.app>"
 
     @property
     def is_production(self) -> bool:
         return self.env == "production"
 
     @model_validator(mode="after")
-    def check_cookie_settings(self) -> "Settings":
+    def check_settings(self) -> "Settings":
         if self.is_production and not self.cookie_secure:
             raise ValueError("COOKIE_SECURE must be true in production")
         if self.cookie_samesite == "none" and not self.cookie_secure:
             raise ValueError("COOKIE_SAMESITE=none needs COOKIE_SECURE=true")
+        if self.is_production and self.smtp_password is None:
+            raise ValueError("SMTP_PASSWORD is required in production")
+        if self.smtp_password is not None and not self.smtp_username:
+            raise ValueError("SMTP_USERNAME is required when SMTP_PASSWORD is set")
         return self
 
 

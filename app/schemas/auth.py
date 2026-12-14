@@ -65,3 +65,12 @@ class SessionResponse(BaseModel):
     created_at: datetime
     last_active_at: datetime
     is_current: bool
+
+
+class EmailRequest(BaseModel):
+    email: Email
+
+
+class VerifyEmailRequest(BaseModel):
+    email: Email
+    code: Annotated[str, StringConstraints(pattern=r"^\d{6}$")]

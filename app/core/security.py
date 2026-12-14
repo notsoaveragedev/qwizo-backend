@@ -62,6 +62,14 @@ def decode_jwt_token(token: str, expected_type: str) -> dict[str, Any] | None:
 def new_random_token() -> str:
     return secrets.token_urlsafe(32)
 
+
+def new_code() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
 def hash_token(token: str) -> str:
     key = get_settings().jwt_secret.get_secret_value().encode()
     return hmac.new(key, token.encode(), hashlib.sha256).hexdigest()
+
+
+def token_matches_hash(token: str, token_hash: str) -> bool:
+    return hmac.compare_digest(hash_token(token), token_hash)
