@@ -1,6 +1,16 @@
 from fastapi import APIRouter
 
-from app.controllers import arena, attempts, auth, media, play, quizzes, two_factor, users
+from app.controllers import (
+    arena,
+    attempts,
+    auth,
+    leaderboards,
+    media,
+    play,
+    quizzes,
+    two_factor,
+    users,
+)
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
@@ -11,3 +21,4 @@ api_router.include_router(quizzes.router)
 api_router.include_router(play.router)
 api_router.include_router(attempts.router)
 api_router.include_router(arena.router)
+api_router.include_router(leaderboards.router)
