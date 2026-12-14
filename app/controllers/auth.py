@@ -1,12 +1,26 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Cookie, status
 from fastapi.responses import JSONResponse
 
-from app.core.deps import CurrentUser
-from app.schemas.auth import LoginRequest, LoginResponse, RegisterRequest, UserResponse
+from app.core.deps import CurrentAuth, CurrentUser, Device
+from app.schemas.auth import (
+    LoginRequest,
+    LoginResponse,
+    RegisterRequest,
+    SessionResponse,
+    TokenResponse,
+    UserResponse,
+)
 from app.services import auth as auth_service
+from app.services import sessions as session_service
+from app.utils.cookies import REFRESH_COOKIE, clear_refresh_cookie, set_refresh_cookie
+from app.utils.ids import parse_object_id
 from app.utils.responses import SuccessResponse, created_response, success_response
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 
 
 @router.post(
@@ -20,11 +34,60 @@ async def register(data: RegisterRequest) -> JSONResponse:
         user, "Account created successfully. Please verify your email to activate your account."
     )
 
+
 @router.post("/login", response_model=SuccessResponse[LoginResponse])
-async def login(data: LoginRequest) -> JSONResponse:
-    result = await auth_service.login_user(data)
-    return success_response(result, "User logged in successfully")
+async def login(data: LoginRequest, device: Device) -> JSONResponse:
+    result, refresh_token = await auth_service.login_user(data, device)
+    response = success_response(result, "User logged in successfully")
+    set_refresh_cookie(response, refresh_token)
+    return response
+
+
+@router.post("/refresh", response_model=SuccessResponse[TokenResponse])
+async def refresh(refresh_token: RefreshCookie = None) -> JSONResponse:
+    result, new_refresh_token = await auth_service.refresh_access_token(refresh_token)
+    response = success_response(result, "Token refreshed")
+    set_refresh_cookie(response, new_refresh_token)
+    return response
+
+
+@router.post("/logout")
+async def logout(refresh_token: RefreshCookie = None) -> JSONResponse:
+    if refresh_token:
+        await session_service.revoke_by_refresh_token(refresh_token)
+    response = success_response(message="Logged out")
+    clear_refresh_cookie(response)
+    return response
+
+
+@router.post("/logout-all")
+async def logout_all(user: CurrentUser) -> JSONResponse:
+    await session_service.revoke_all_sessions(user["_id"], "logout_all")
+    response = success_response(message="Logged out on every device")
+    clear_refresh_cookie(response)
+    return response
+
 
 @router.get("/me", response_model=SuccessResponse[UserResponse])
 async def me(user: CurrentUser) -> JSONResponse:
     return success_response(auth_service.user_response(user))
+
+
+@router.get("/sessions", response_model=SuccessResponse[list[SessionResponse]])
+async def list_sessions(auth: CurrentAuth) -> JSONResponse:
+    result = await session_service.list_sessions(auth.user["_id"], auth.session_id)
+    return success_response(result)
+
+
+@router.delete("/sessions/{session_id}")
+async def revoke_session(session_id: str, user: CurrentUser) -> JSONResponse:
+    await session_service.revoke_own_session(user["_id"], parse_object_id(session_id))
+    return success_response(message="Session revoked")
+
+
+@router.post("/sessions/revoke-others")
+async def revoke_other_sessions(auth: CurrentAuth) -> JSONResponse:
+    await session_service.revoke_all_sessions(
+        auth.user["_id"], "revoked_by_user", except_session_id=auth.session_id
+    )
+    return success_response(message="Other sessions logged out")

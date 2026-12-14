@@ -31,6 +31,11 @@ class UnauthorizedError(AppError):
     message = "Please log in"
     headers = {"WWW-Authenticate": "Bearer"}
 
+class NotFoundError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    code = "NOT_FOUND"
+    message = "Not found"
+
 
 def field_name(location: tuple[Any, ...]) -> str:
     parts = [str(part) for part in location if part != "body"]

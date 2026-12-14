@@ -52,3 +52,16 @@ class LoginResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserResponse
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+class SessionResponse(BaseModel):
+    id: str
+    ip: str | None
+    user_agent: str | None
+    created_at: datetime
+    last_active_at: datetime
+    is_current: bool

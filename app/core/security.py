@@ -1,4 +1,7 @@
 import asyncio
+import hashlib
+import hmac
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -26,8 +29,7 @@ def check_password(password: str, hashed_password: str) -> bool:
 async def verify_password(password: str, hashed_password: str) -> bool:
     return await asyncio.to_thread(check_password, password, hashed_password)
 
-
-def create_jwt_token(subject: str, token_type: str, ttl: timedelta) -> str:
+def create_jwt_token(subject: str, token_type: str, ttl: timedelta, **extra: str) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload = {
@@ -35,13 +37,14 @@ def create_jwt_token(subject: str, token_type: str, ttl: timedelta) -> str:
         "type": token_type,
         "iat": now,
         "exp": now + ttl,
+        **extra,
     }
     return jwt.encode(payload, settings.jwt_secret.get_secret_value(), settings.jwt_algorithm)
 
 
-def create_access_token(subject: str) -> str:
+def create_access_token(subject: str, session_id: str) -> str:
     ttl = timedelta(minutes=get_settings().access_token_expiry_minutes)
-    return create_jwt_token(subject, "access", ttl)
+    return create_jwt_token(subject, "access", ttl, sid=session_id)
 
 
 def decode_jwt_token(token: str, expected_type: str) -> dict[str, Any] | None:
@@ -55,3 +58,10 @@ def decode_jwt_token(token: str, expected_type: str) -> dict[str, Any] | None:
     if payload.get("type") != expected_type:
         return None
     return payload
+
+def new_random_token() -> str:
+    return secrets.token_urlsafe(32)
+
+def hash_token(token: str) -> str:
+    key = get_settings().jwt_secret.get_secret_value().encode()
+    return hmac.new(key, token.encode(), hashlib.sha256).hexdigest()

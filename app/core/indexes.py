@@ -6,3 +6,7 @@ async def create_indexes() -> None:
     db = get_db()
     await db[COL.users].create_index("email", unique=True)
     await db[COL.users].create_index("username", unique=True)
+    await db[COL.sessions].create_index("user_id")
+    await db[COL.sessions].create_index("refresh_token_hash", unique=True)
+    await db[COL.sessions].create_index("previous_token_hash")
+    await db[COL.sessions].create_index("expires_at", expireAfterSeconds=0)
