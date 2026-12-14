@@ -58,6 +58,14 @@ async def get_auth(token: Annotated[str | None, Depends(get_bearer_token)]) -> A
     return await auth_from_token(token)
 
 
+async def get_optional_auth(
+    token: Annotated[str | None, Depends(get_bearer_token)],
+) -> Auth | None:
+    if token is None:
+        return None
+    return await auth_from_token(token)
+
+
 async def get_current_user(auth: Annotated[Auth, Depends(get_auth)]) -> dict[str, Any]:
     return auth.user
 
@@ -71,5 +79,6 @@ def get_device_info(request: Request) -> DeviceInfo:
 
 
 CurrentAuth = Annotated[Auth, Depends(get_auth)]
+OptionalAuth = Annotated[Auth | None, Depends(get_optional_auth)]
 CurrentUser = Annotated[dict[str, Any], Depends(get_current_user)]
 Device = Annotated[DeviceInfo, Depends(get_device_info)]

@@ -8,3 +8,4 @@ class COL(StrEnum):
     rate_limits = "rate_limits"
     quizzes = "quizzes"
     share_links = "share_links"
+    attempts = "attempts"

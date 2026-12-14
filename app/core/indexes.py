@@ -19,3 +19,11 @@ async def create_indexes() -> None:
     await db[COL.share_links].create_index("token", unique=True)
     await db[COL.share_links].create_index("quiz_id")
     await db[COL.share_links].create_index("expires_at", expireAfterSeconds=0)
+    await db[COL.attempts].create_index([("quiz_id", 1), ("user_id", 1)])
+    await db[COL.attempts].create_index([("quiz_id", 1), ("started_at", -1)])
+    await db[COL.attempts].create_index(
+        [("quiz_id", 1), ("user_id", 1)],
+        unique=True,
+        partialFilterExpression={"status": "in_progress", "user_id": {"$type": "objectId"}},
+        name="one_in_progress_attempt",
+    )

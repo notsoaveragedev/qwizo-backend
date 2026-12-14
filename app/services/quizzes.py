@@ -164,7 +164,8 @@ async def delete_quiz(owner: dict[str, Any], quiz_id: ObjectId) -> None:
     result = await get_db()[COL.quizzes].delete_one({"_id": quiz_id, "owner_id": owner["_id"]})
     if result.deleted_count == 0:
         raise NotFoundError("Quiz not found")
-    await get_db()[COL.share_links].delete_many({"quiz_id": quiz_id})
+    for collection in (COL.share_links, COL.attempts):
+        await get_db()[collection].delete_many({"quiz_id": quiz_id})
 
 
 async def duplicate_quiz(owner: dict[str, Any], quiz_id: ObjectId) -> QuizResponse:
