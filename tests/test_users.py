@@ -250,3 +250,12 @@ async def test_export_gives_a_private_signed_download_link(client: AsyncClient) 
 
 async def test_export_needs_login(client: AsyncClient) -> None:
     assert (await client.post(f"{ME}/export")).status_code == 401
+
+
+async def test_export_is_limited_to_3_per_hour(client: AsyncClient) -> None:
+    headers = await signed_in(client)
+    for _ in range(3):
+        assert (await client.post(f"{ME}/export", headers=headers)).status_code == 200
+
+    res = await client.post(f"{ME}/export", headers=headers)
+    assert res.status_code == 429

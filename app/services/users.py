@@ -2,7 +2,7 @@ import asyncio
 import io
 import json
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from botocore.exceptions import ClientError
@@ -31,6 +31,7 @@ from app.schemas.users import (
 )
 from app.services import auth_tokens, sessions, two_factor
 from app.services.auth import RESEND_COOLDOWN, duplicate_field
+from app.services.rate_limits import check_limit
 from app.utils.exceptions import BadRequestError, ConflictError, NotFoundError
 
 CHANGE_EMAIL = "change_email"
@@ -39,6 +40,7 @@ MAX_AVATAR_BYTES = 2 * 1024 * 1024
 MAX_AVATAR_PIXELS = 25_000_000
 AVATAR_SIZE = (256, 256)
 EXPORT_LINK_SECONDS = 300
+EXPORTS_PER_HOUR = 3
 
 logger = get_logger(__name__)
 
@@ -133,6 +135,7 @@ async def upload_avatar(user: dict[str, Any], content: bytes) -> MeResponse:
 
 async def export_my_data(auth: Auth) -> ExportResponse:
     user = auth.user
+    await check_limit("export", user["_id"], EXPORTS_PER_HOUR, timedelta(hours=1))
     data = {
         "exported_at": datetime.now(UTC).isoformat(),
         "profile": to_me_response(user).model_dump(mode="json"),

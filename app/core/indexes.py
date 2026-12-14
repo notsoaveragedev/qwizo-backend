@@ -13,3 +13,6 @@ async def create_indexes() -> None:
     await db[COL.auth_tokens].create_index([("user_id", 1), ("purpose", 1)])
     await db[COL.auth_tokens].create_index("token_hash")
     await db[COL.auth_tokens].create_index("expires_at", expireAfterSeconds=0)
+    await db[COL.rate_limits].create_index("expires_at", expireAfterSeconds=0)
+    await db[COL.quizzes].create_index([("owner_id", 1), ("status", 1), ("updated_at", -1)])
+    await db[COL.quizzes].create_index([("owner_id", 1), ("updated_at", -1)])

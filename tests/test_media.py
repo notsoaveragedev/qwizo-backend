@@ -67,3 +67,13 @@ async def test_upload_url_needs_login(client: AsyncClient) -> None:
 
 def test_every_allowed_type_has_an_extension() -> None:
     assert set(EXTENSIONS) == set(get_args(ImageType))
+
+
+async def test_upload_url_is_limited_to_50_per_hour(client: AsyncClient) -> None:
+    headers = await signed_in(client)
+    body = {"content_type": "image/png"}
+    for _ in range(50):
+        assert (await client.post(URL, json=body, headers=headers)).status_code == 200
+
+    res = await client.post(URL, json=body, headers=headers)
+    assert res.status_code == 429

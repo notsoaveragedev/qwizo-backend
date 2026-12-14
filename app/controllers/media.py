@@ -11,5 +11,5 @@ router = APIRouter(prefix="/media", tags=["media"])
 
 @router.post("/upload-url", response_model=SuccessResponse[UploadUrlResponse])
 async def create_upload_url(data: UploadUrlRequest, user: CurrentUser) -> JSONResponse:
-    result = media_service.create_upload_url(user, data.content_type)
+    result = await media_service.create_upload_url(user, data.content_type)
     return success_response(result, "Upload the file to upload_url with these fields")
