@@ -17,6 +17,7 @@ ISSUER = "qwizo"
 RECOVERY_CODE_COUNT = 10
 MAX_ATTEMPTS = 5
 LOCKOUT = timedelta(minutes=15)
+LOCKED_MESSAGE = "Too many wrong codes. Try again in 15 minutes"
 
 
 def is_enabled(user: dict[str, Any]) -> bool:
@@ -85,10 +86,10 @@ async def count_attempt(user_id: ObjectId) -> None:
         return_document=ReturnDocument.AFTER,
     )
     if user is None:
-        raise TooManyRequestsError("Too many wrong codes. Try again in 15 minutes")
+        raise TooManyRequestsError(LOCKED_MESSAGE)
     if user["two_factor"]["attempts"] > MAX_ATTEMPTS:
         await lock(user_id)
-        raise TooManyRequestsError("Too many wrong codes. Try again in 15 minutes")
+        raise TooManyRequestsError(LOCKED_MESSAGE)
 
 
 async def clear_attempts(user_id: ObjectId) -> None:
@@ -108,8 +109,10 @@ async def start_setup(user: dict[str, Any]) -> TwoFactorSetupResponse:
 
 
 async def enable(user: dict[str, Any], code: str) -> RecoveryCodesResponse:
+    if is_enabled(user):
+        raise ConflictError("Two-factor authentication is already on")
     pending = user.get("two_factor", {}).get("pending_secret")
-    if is_enabled(user) or pending is None:
+    if pending is None:
         raise BadRequestError("Start the setup first")
 
     await count_attempt(user["_id"])
@@ -133,6 +136,8 @@ async def enable(user: dict[str, Any], code: str) -> RecoveryCodesResponse:
 
 
 async def confirm(user: dict[str, Any], code: str, password: str | None = None) -> None:
+    if not is_enabled(user):
+        raise BadRequestError("Two-factor authentication is off")
     await count_attempt(user["_id"])
     if password is not None and not await verify_password(password, user["password_hash"]):
         raise BadRequestError("Wrong password", {"field": "password"})
